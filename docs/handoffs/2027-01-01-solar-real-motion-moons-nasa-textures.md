@@ -36,4 +36,5 @@
 
 ## ثبت انتشار
 - شاخهٔ `feat-026-solar-real-motion-nasa-textures` (کامیت `b9d0f12`) در `dev` ادغام شد (`a85aa92`) و `dev` به فورک push شد؛ Pull Request شمارهٔ ۱۲ از `hamidrouhi:dev` به `akms11:master` باز شد: https://github.com/akms11/astro-games/pull/12
-- merge نهایی، استقرار production و snapshot به `main` فورک همراه برچسب `v2.18.0` توسط مالک (`akms11`) انجام می‌شود.
+- **snapshot انتشار روی فورک:** مالک دستور «ادغام کن» داد؛ `dev` (`af32a42`) با `--no-ff` در `main` فورک ادغام شد (`09d6685`)، برچسب annotated `v2.18.0` روی آن زده شد و `main` + برچسب به `git@github.com:hamidrouhi/astro-games.git` push شدند. آزمون‌های پیش از snapshot: `npm test` (۱۴۱/۱۴۱)، `npm run typecheck`، `npm run build` موفق.
+- **مانع merge در مخزن اصلی:** تلاش برای merge کردن PR #12 از طریق GitHub API با هویت `hamidrouhi` ناموفق بود (`pull`-only؛ پاسخ `Not Found`). PR #12 همچنان باز و `mergeable: clean` است؛ merge نهایی روی `akms11/astro-games` و استقرار production نیازمند کلیک مالک (`akms11`) است.
