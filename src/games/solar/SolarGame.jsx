@@ -29,6 +29,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { createSolarScene } from './SolarScene.js';
+import RealSolarModel from './RealSolarModel.jsx';
 import {
   BODIES,
   BODY_BY_ID,
@@ -84,6 +85,27 @@ function SolarOverlay({
     <div className="scene-overlay s-overlay">
       {screens.map((s) => {
         if (!s.visible) return null;
+        if (s.kind === 'moon') {
+          // نام قمرها کنار خودشان؛ در نمای کلی فقط وقتی سیارهٔ مادر فوکوس شده یا دوربین نزدیک است
+          if (!(selectedBody === s.parent || (selectedBody === null && s.parentR > 26))) return null;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              className="s-label s-label--moon"
+              style={{ left: s.x, top: s.y - 15, '--bc': s.color }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(s.parent);
+              }}
+              tabIndex={-1}
+            >
+              <span className="s-label__dot" />
+              {s.fa}
+            </button>
+          );
+        }
         const b = INFO_BY_ID[s.id];
         if (!b) return null;
         const isTarget = answered && targetId === s.id;
@@ -314,6 +336,7 @@ function SolarStartModal({ startMode, setStartMode, onStart, onExit }) {
       <p className="modal-sub">
         یک منظومهٔ شمسی زنده با خورشید، هشت سیاره، چهار سیارک سرشناس کمربند و شش دنیای یخی کمربند کویپر (پلوتو، اریس، هائومیا، ماکماکه، کوآئوار و آرّوکوث) در پیش داری؛
         به‌علاوه ابر اورت و شش دنباله‌دار نامدار با عناصر مداری واقعی و موقعیت شبیه‌سازی‌شده. آزادانه بچرخ و هر جسم را از نزدیک ببین، زمان دنباله‌دارها را جلو ببر، یا در چالش کارآگاه از روی نشانه‌ها جسم درست را پیدا کن.
+        در بخش تازهٔ «مدل واقعی منظومه شمسی» هم خورشید را در حال سفر در کهکشان می‌بینی که سیاره‌ها دورش می‌چرخند و ردّ مارپیچ‌شان در فضا می‌ماند.
       </p>
 
       <div className="mode-grid s-mode-grid">
@@ -330,7 +353,7 @@ function SolarStartModal({ startMode, setStartMode, onStart, onExit }) {
           >
             <div className="mode-card__top">
               <span className="mode-card__title">
-                {m.id === 'explore' ? <Telescope size={16} /> : <Compass size={16} />}
+                {m.id === 'explore' ? <Telescope size={16} /> : m.id === 'real' ? <Orbit size={16} /> : <Compass size={16} />}
                 {m.name}
               </span>
               <span className="mode-card__check"><CheckCircle2 size={13} /></span>
@@ -339,6 +362,11 @@ function SolarStartModal({ startMode, setStartMode, onStart, onExit }) {
             <div className="mode-card__meta">
               {m.id === 'explore' ? (
                 <span className="chip"><Sparkles size={11} /> بدون امتیاز و زمان</span>
+              ) : m.id === 'real' ? (
+                <>
+                  <span className="chip"><Sparkles size={11} /> سه‌بعدی و زنده</span>
+                  <span className="chip"><Orbit size={11} /> خورشید متحرک</span>
+                </>
               ) : (
                 <>
                   <span className="chip"><Sparkles size={11} /> {toFa(BODIES.length)} معما</span>
@@ -368,7 +396,7 @@ function SolarStartModal({ startMode, setStartMode, onStart, onExit }) {
       <div className="modal-actions">
         <button type="button" className="btn btn-primary btn-lg" onClick={() => onStart(startMode)}>
           <Sparkles size={18} />
-          {startMode === 'explore' ? 'شروع کاوش' : 'شروع چالش'}
+          {startMode === 'explore' ? 'شروع کاوش' : startMode === 'real' ? 'ورود به مدل واقعی' : 'شروع چالش'}
         </button>
         {onExit && (
           <button type="button" className="btn btn-ghost" onClick={onExit}>
@@ -413,6 +441,8 @@ function SolarHelpModal({ onClose }) {
             <li><span>فراتر از نپتون کمربند کویپر با سیارات کوتوله (پلوتو، اریس، هائومیا، ماکماکه، کوآئوار و آرّوکوث) و سپس ابر اورت قرار دارد؛ با دکمه‌های «نما» در صحنه به آن‌ها سفر کن و در دانشنامه درباره‌شان بخوان.</span></li>
             <li><span>دنباله‌دارها بر پایهٔ عناصر مداری بیضوی واقعی حرکت می‌کنند (برای خوانایی، خط مدارشان رسم نمی‌شود)؛ نوار «زمان دنباله‌دارها» تاریخ هجری شمسی موقعیتشان را تغییر می‌دهد و می‌توانی گذر زمان را پخش کنی.</span></li>
             <li><span>اندازه‌ها و فاصله‌ها برای نمایش بهتر تغییر کرده‌اند (و فاصله‌های فراتر از نپتون فشرده شده‌اند)؛ مثلاً زمین در واقعیت ۱۰۹ برابر کوچک‌تر از خورشید است.</span></li>
+            <li><span>در بخش «مدل واقعی منظومه شمسی» خورشید در فضا حرکت می‌کند و سیاره‌ها هم دور آن می‌چرخند و هم همراه آن پیش می‌روند؛ این بخش هم نمایشی و فشرده است و اعداد واقعی در کارت هر سیاره آمده است.</span></li>
+            <li><span>در شروع کاوش، سیارک‌ها، کمربند کویپر، ابر اورت و دنباله‌دارها پنهان‌اند تا صحنه تمیز بماند؛ با دکمه‌های بخش «لایه‌ها» هر کدام را روشن کن. دکمهٔ «قمرها» هم قمرهای اصلی سیارات را دور آن‌ها نشان می‌دهد (پیش‌فرض خاموش).</span></li>
           </ul>
         </div>
       </div>
@@ -514,12 +544,21 @@ function SolarEndModal({ stats, onRestart, onExplore, onExit }) {
    بازی اصلی
 ============================================================ */
 const LAYER_DEFS = [
+  { id: 'asteroids', fa: 'سیارک‌ها', region: 'asteroids' },
   { id: 'kuiper', fa: 'کمربند کویپر', region: 'kuiper' },
   { id: 'oort', fa: 'ابر اورت', region: 'oort' },
   { id: 'comets', fa: 'دنباله‌دارها', region: 'comets' },
+  { id: 'moons', fa: 'قمرها', region: 'moons' },
 ];
-const DEFAULT_LAYERS = { kuiper: true, oort: true, comets: true };
-const QUIZ_LAYERS = { kuiper: true, oort: false, comets: false };
+// همهٔ لایه‌های کمکی در شروع خاموش‌اند تا صحنهٔ اصلی فقط خورشید و هشت سیاره باشد
+const DEFAULT_LAYERS = { asteroids: false, kuiper: false, oort: false, comets: false, moons: false };
+// در چالش کارآگاه سیارک‌ها و اجرام کویپر برای پیدا شدن لازم‌اند و روشن شروع می‌کنند
+const QUIZ_LAYERS = { asteroids: true, kuiper: true, oort: false, comets: false, moons: false };
+const layerOfBody = (id) => {
+  const b = BODY_BY_ID[id];
+  if (b) return b.shape === 'asteroid' ? 'asteroids' : b.shape === 'kuiper' ? 'kuiper' : null;
+  return COMET_BY_ID[id] ? 'comets' : null;
+};
 const COMET_SPEEDS = [
   { dps: 15, fa: '۱۵ روز/ث' },
   { dps: 60, fa: '۶۰ روز/ث' },
@@ -552,7 +591,7 @@ export default function SolarGame({ onExit }) {
   const [loadProgress, setLoadProgress] = useState(0);
   const [webglError, setWebglError] = useState(false);
   const [phase, setPhase] = useState('start'); // start | playing | ended
-  const [mode, setMode] = useState('explore'); // explore | quiz
+  const [mode, setMode] = useState('explore'); // explore | real | quiz
   const [startMode, setStartMode] = useState('explore');
   const [selectedBody, setSelectedBody] = useState(null);
   const [hoverBody, setHoverBody] = useState(null);
@@ -690,6 +729,11 @@ export default function SolarGame({ onExit }) {
     if (!api) return;
     api.setLayers(layers);
   }, [api, layers]);
+  // وقتی بخش «مدل واقعی» روی صحنه است، حلقهٔ رندر مدل آموزشی متوقف می‌ماند
+  useEffect(() => {
+    if (!api) return;
+    api.setSuspended(mode === 'real');
+  }, [api, mode]);
   useEffect(() => {
     if (!api) return;
     api.setCometPlaying(cometPlaying);
@@ -749,13 +793,25 @@ export default function SolarGame({ onExit }) {
             ? 'ابر اورت: پوستهٔ کروی یخی در ۲٬۰۰۰ تا ۱۰۰٬۰۰۰ واحد نجومی (نمایش فشرده)'
             : id === 'kuiper'
               ? 'کمربند کویپر: سیارات کوتوله و اجرام یخی فراتر از نپتون'
-              : 'دنباله‌دارها: موقعیت شبیه‌سازی‌شده در تاریخ انتخابی',
+              : id === 'asteroids'
+                ? 'سیارک‌ها: کمربند سیارک‌ها و چهار سیارک سرشناس (سرس، وستا، پالاس، هیگیا)'
+                : id === 'moons'
+                  ? 'قمرها: قمرهای اصلی سیارات — برای دیدن نام قمرها روی سیاره بزن یا نزدیکش شو'
+                  : 'دنباله‌دارها: موقعیت شبیه‌سازی‌شده در تاریخ انتخابی',
           'info',
           2600
         );
+      } else if (selectedBody && layerOfBody(selectedBody) === id) {
+        // اگر جسم انتخاب‌شده با خاموش‌کردن لایه پنهان شد، انتخاب و فوکوس هم پاک می‌شود
+        sounds.panelClose();
+        setSelectedBody(null);
+        setHoverBody(null);
+        apiRef.current?.setSelected(null);
+        apiRef.current?.setHover(null);
+        apiRef.current?.focusOverview();
       }
     },
-    [layers, showToast]
+    [layers, showToast, selectedBody]
   );
 
   const focusLayer = useCallback(
@@ -870,14 +926,41 @@ export default function SolarGame({ onExit }) {
     showToast('چالش کارآگاه آغاز شد — نشانه را بخوان و سیاره، سیارک یا سیارهٔ کوتولهٔ درست را پیدا کن', 'info', 2600);
   }, [showToast]);
 
+  const enterReal = useCallback(() => {
+    clearTimeout(wrongTimerRef.current);
+    sounds.unlock();
+    sounds.startAmbience('space', { volume: 0.85 });
+    setMode('real');
+    setPhase('playing');
+    setSelectedBody(null);
+    setAnswered(false);
+    setAnsweredCorrect(false);
+    setAttempts(0);
+    setShowHint(false);
+    setEndStats(null);
+    setHoverBody(null);
+    setCardOpen(true);
+    setLayers(DEFAULT_LAYERS);
+    setCometPlaying(false);
+    const sceneApi = apiRef.current;
+    sceneApi?.clearAnswer();
+    sceneApi?.setSelected(null);
+    sceneApi?.setHover(null);
+    sceneApi?.setLayers(DEFAULT_LAYERS);
+    sceneApi?.setCometPlaying(false);
+    sceneApi?.focusOverview();
+    showToast('مدل واقعی منظومه شمسی: خورشید در حرکت است و سیاره‌ها همراه آن پیش می‌روند', 'info', 2800);
+  }, [showToast]);
+
   const handleStart = useCallback(
     (chosen) => {
       sounds.unlock();
       sounds.startAmbience('space', { volume: 0.85 });
       if (chosen === 'quiz') startQuiz();
+      else if (chosen === 'real') enterReal();
       else enterExplore();
     },
-    [startQuiz, enterExplore]
+    [startQuiz, enterExplore, enterReal]
   );
 
   /* ---------- پایان چالش ---------- */
@@ -1078,7 +1161,7 @@ export default function SolarGame({ onExit }) {
     };
   })();
 
-  const modeLabel = mode === 'explore' ? 'کاوش آزاد' : 'چالش کارآگاه';
+  const modeLabel = mode === 'explore' ? 'کاوش آزاد' : mode === 'real' ? 'مدل واقعی منظومه شمسی' : 'چالش کارآگاه';
   const questionDots = queue.map((_, i) => i);
 
   return (
@@ -1089,9 +1172,11 @@ export default function SolarGame({ onExit }) {
         onExit={onExit}
         actions={
           <>
-            <IconButton label="بازنشانی نما" onClick={handleResetView} className="hide-xs">
-              <RotateCcw size={16} />
-            </IconButton>
+            {mode !== 'real' && (
+              <IconButton label="بازنشانی نما" onClick={handleResetView} className="hide-xs">
+                <RotateCcw size={16} />
+              </IconButton>
+            )}
             {phase === 'playing' && mode === 'explore' && (
               <IconButton
                 label={controlsOpen ? 'بستن کنترل‌ها' : 'کنترل‌ها: لایه‌ها، نماها و زمان دنباله‌دارها'}
@@ -1150,6 +1235,23 @@ export default function SolarGame({ onExit }) {
             <button
               type="button"
               role="tab"
+              aria-selected={mode === 'real'}
+              aria-label="مدل واقعی منظومه شمسی"
+              title="مدل واقعی منظومه شمسی"
+              className={`s-switch__btn ${mode === 'real' ? 'active' : ''}`}
+              onClick={() => {
+                if (mode !== 'real') {
+                  sounds.click();
+                  enterReal();
+                }
+              }}
+            >
+              <Orbit size={15} />
+              مدل واقعی
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={mode === 'quiz'}
               className={`s-switch__btn ${mode === 'quiz' ? 'active' : ''}`}
               onClick={() => {
@@ -1165,6 +1267,8 @@ export default function SolarGame({ onExit }) {
           </div>
           {mode === 'explore' ? (
             <p className="s-modebar__desc">روی هر سیاره یا سیارک بزن تا دوربین نزدیکش شود و کارت اطلاعاتش را ببینی.</p>
+          ) : mode === 'real' ? (
+            <p className="s-modebar__desc">خورشید در فضا حرکت می‌کند؛ سیاره‌ها دور آن می‌چرخند و همراه آن پیش می‌روند.</p>
           ) : (
             <>
               <div className="s-dots" aria-label="پیشرفت معماها">
@@ -1203,7 +1307,7 @@ export default function SolarGame({ onExit }) {
           )}
         </div>
 
-        {api && (
+        {api && mode !== 'real' && (
           <SolarOverlay
             api={api}
             subscribeView={subscribeView}
@@ -1219,6 +1323,9 @@ export default function SolarGame({ onExit }) {
           />
         )}
         <div className="scene-vignette" />
+
+        {/* بخش مدل واقعی منظومه شمسی: خورشید متحرک و سیاره‌های همراه */}
+        {phase === 'playing' && mode === 'real' && <RealSolarModel />}
 
         {/* معمای چالش */}
         {phase === 'playing' && mode === 'quiz' && quizBody && (
@@ -1296,9 +1403,11 @@ export default function SolarGame({ onExit }) {
               <div className="s-layers__views">
                 <span><Layers size={11} /> نما:</span>
                 <button type="button" onClick={() => focusLayer('inner')}>سیارات</button>
+                <button type="button" onClick={() => focusLayer('asteroids')}>سیارک‌ها</button>
                 <button type="button" onClick={() => focusLayer('kuiper')}>کویپر</button>
                 <button type="button" onClick={() => focusLayer('oort')}>ابر اورت</button>
                 <button type="button" onClick={() => focusLayer('comets')}>دنباله‌دارها</button>
+                <button type="button" onClick={() => focusLayer('moons')}>قمرها</button>
               </div>
             </div>
 
@@ -1383,7 +1492,11 @@ export default function SolarGame({ onExit }) {
               <Compass size={13} />
               نمای کلی
             </button>
-            {BODIES.map((b) => (
+            {BODIES.filter((b) => {
+              if (b.shape === 'asteroid') return !!layers.asteroids;
+              if (b.shape === 'kuiper') return !!layers.kuiper;
+              return true;
+            }).map((b) => (
               <button
                 key={b.id}
                 type="button"
